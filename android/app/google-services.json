@@ -1,0 +1,38 @@
+{
+  "project_info": {
+    "project_number": "652422070468",
+    "project_id": "vawmelvh123ocsh7uvfuwvofpvdver",
+    "storage_bucket": "vawmelvh123ocsh7uvfuwvofpvdver.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:652422070468:android:3bbcbd8ee37f835c3d8991",
+        "android_client_info": {
+          "package_name": "com.mycompany.CounterApp"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "652422070468-k3a990cqe1kel25lctb9p7jfnk1lki4b.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.mycompany.CounterApp",
+            "certificate_hash": "db1e3f7b77fd09f65f82881e8556ba774233f5b5"
+          }
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCdP2HnvNOeC-NfvWGXs9HLV8x1qo1r-dM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

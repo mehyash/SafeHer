@@ -1,0 +1,96 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ---------------------------------------------------------
+    //  HELPER FUNCTIONS
+    // ---------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // ---------------------------------------------------------
+    //  USERS COLLECTION
+    // ---------------------------------------------------------
+    match /users/{userId} {
+      // 1. Allow reading any user profile if signed in (e.g. to find by email/phone)
+      allow read: if isSignedIn();
+      
+      // 2. Allow user to create their own profile (signup)
+      allow create: if isSignedIn() && request.auth.uid == userId;
+      
+      // 3. Allow user to update/delete their own profile
+      allow update, delete: if isOwner(userId);
+
+      // -------------------------------------------------------
+      //  SUBCOLLECTION: guardian_requests
+      //  Path: /users/{girlUid}/guardian_requests/{reqId}
+      // -------------------------------------------------------
+      match /guardian_requests/{reqId} {
+        // Girl (owner of the parent doc) can read/write her own requests
+        allow read, write: if isOwner(userId);
+
+        // Guardian can CREATE a request to this girl
+        // We ensure the data claims the sender is indeed the current user
+        allow create: if isSignedIn() && 
+                      request.resource.data.guardianUid == request.auth.uid;
+                      
+        // Guardian can READ requests they sent (to check status)
+        allow read: if isSignedIn() && 
+                    resource.data.guardianUid == request.auth.uid;
+      }
+
+      // -------------------------------------------------------
+      //  SUBCOLLECTION: girls
+      //  Path: /users/{guardianUid}/girls/{linkId}
+      //  (Contains list of girls linked to this guardian)
+      // -------------------------------------------------------
+      match /girls/{linkId} {
+        // Guardian (owner) can manage their list
+        allow read, write: if isOwner(userId);
+        
+        // Girl can CREATE a link here (when accepting a request via transaction)
+        allow create: if isSignedIn() && 
+                      request.resource.data.girlUid == request.auth.uid;
+        
+        // Girl can READ this link (needed for collectionGroup queries to find her guardians)
+        // She can only read docs where 'girlUid' matches her own UID
+        allow read: if isSignedIn() && 
+                    resource.data.girlUid == request.auth.uid;
+      }
+
+      // -------------------------------------------------------
+      //  SUBCOLLECTION: tokens
+      //  Path: /users/{uid}/tokens/{token}
+      // -------------------------------------------------------
+      match /tokens/{tokenId} {
+        // User can manage their own device tokens
+        allow create, update, delete: if isOwner(userId);
+        allow read: if isOwner(userId);
+      }
+    }
+
+    // ---------------------------------------------------------
+    //  LEGACY / OTHER COLLECTIONS
+    // ---------------------------------------------------------
+    match /guardian_links/{guardianUid}/links/{linkId} {
+      allow read, write: if isOwner(guardianUid);
+    }
+
+    // ---------------------------------------------------------
+    //  SOS ALERTS
+    //  Path: /sos_alerts/{id}
+    //  Created by the girl to notify guardians. Cloud Functions reads it.
+    // ---------------------------------------------------------
+    match /sos_alerts/{id} {
+      allow create: if isSignedIn()
+                    && request.resource.data.girlUid == request.auth.uid
+                    && request.resource.data.guardianUids is list
+                    && request.resource.data.girlName is string;
+      allow read, update, delete: if false; // Cloud Functions uses admin SDK
+    }
+  }
+}
